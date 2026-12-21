@@ -14,6 +14,7 @@ A little pixel fox that lives in your Omarchy bar and reacts to your day.
 | Crunchyroll, Jellyfin or Netflix is on screen | eats popcorn |
 | it's 1–5am | yawns |
 | the first time you show up each day | stretches awake ☀ |
+| something rustles under the snow (rarely, while it's sitting around) | crouches, wiggles, and dives in nose-first |
 | you're unplugged under 15% | lies down, running on fumes |
 | otherwise | wanders, sits, blinks, wags, and turns to look at your cursor |
 
@@ -40,7 +41,7 @@ omarchy plugin add https://github.com/tetraslam/omarchy-familiar --enable
 | `napOnBattery` | `false` | Nap whenever unplugged |
 | `projectsDir` | `~/Programming` | Commits here make it hop |
 
-`omarchy-shell familiar <pet|treat|nap|wake|toggle|state>` from scripts.
+`omarchy-shell familiar <pet|treat|pounce|nap|wake|toggle|state>` from scripts.
 
 ## License
 

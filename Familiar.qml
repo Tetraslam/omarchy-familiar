@@ -2,7 +2,8 @@
 //
 // It sleeps when you're away, types along while OpenCode agents work, wears
 // headphones while music plays, gets popcorn when you watch something, hops
-// when you commit, and cheers when an agent finishes. Click to pet, scroll for
+// when you commit, cheers when an agent finishes, and once in a while dives
+// nose-first into the snow after something only it can hear. Click to pet, scroll for
 // belly rubs, middle-click for a berry. Right-click tucks it into bed: a nap
 // is a single still frame with every timer and poll stopped, so it costs
 // nothing. With napOnBattery it naps by itself whenever you unplug.
@@ -162,6 +163,12 @@ Item {
     remember({ treats: eaten + 1 })
   }
 
+  // Something rustled under the snow. Rare by itself while idle; also on demand.
+  function pounce() {
+    target = -1
+    react("pounce", 14)
+  }
+
   function tuckIn() {
     reaction = ""
     target = -1
@@ -188,6 +195,11 @@ Item {
       case "popcorn": return t % 4 === 1 ? "chew" : "sit"
       case "type": return t % 2 ? "typeB" : "typeA"
       case "walk": return t % 2 ? "walkB" : "walkA"
+      case "pounce":
+        if (t < 6) return t === 2 || t === 4 ? "crouchB" : "crouchA"
+        if (t < 8) return "leap"
+        if (t < 10) return "dive"
+        return t % 2 ? "snowyWag" : "snowy"
     }
     if (t % 23 === 0) return "blink"
     if (t % 13 < 2) return "wag"
@@ -196,13 +208,14 @@ Item {
 
   function props() {
     var out = []
-    if (music && ["nap", "sleep", "tired", "popcorn"].indexOf(mode) < 0) out = out.concat(Sprites.PROPS.headphones)
+    if (music && ["nap", "sleep", "tired", "popcorn", "pounce"].indexOf(mode) < 0) out = out.concat(Sprites.PROPS.headphones)
     if (mode === "popcorn") out = out.concat(tick % 4 === 1 ? Sprites.PROPS.popcornB : Sprites.PROPS.popcornA)
     if (mode === "treat" && tick < 4) out = out.concat(Sprites.PROPS.berry)
     return out
   }
 
   readonly property int hop: (mode === "hop" || mode === "cheer") && tick < 3 ? (tick === 1 ? 3 : 2)
+    : mode === "pounce" && (tick === 6 || tick === 7) ? (tick === 6 ? 3 : 2)
     : (music && mode === "idle" && tick % 2 === 0 ? 1 : 0)
 
   function step() {
@@ -218,6 +231,7 @@ Item {
       if (music && tick % 10 === 0) spawn("♪", "#d46a7a")
       var hour = new Date().getHours()
       if (hour >= 1 && hour < 5 && Math.random() < 0.015) react("yawn", 6)
+      else if (!music && Math.random() < 0.0003) pounce()
       else if (!hovered && --restFor <= 0 && yardCells > Sprites.W) {
         var room = yardCells - Sprites.W
         target = Math.floor(Math.random() * (room + 1))
@@ -225,6 +239,10 @@ Item {
       }
     }
     if (mode === "treat" && tick === 4) spawn("♥", "#d46a7a")
+    if (mode === "pounce") {
+      if (tick === 6 || tick === 7) cell = Math.max(0, Math.min(yardCells - Sprites.W, cell + facing))
+      if (tick === 8) { spawn("*", "#eef3f8"); spawn("*", "#eef3f8") }
+    }
     sprite.requestPaint()
   }
 
@@ -307,6 +325,7 @@ Item {
     target: "familiar"
     function pet(): void { root.pet() }
     function treat(): void { root.treat() }
+    function pounce(): void { root.pounce() }
     function nap(): void { root.tuckIn() }
     function wake(): void { root.wake() }
     function toggle(): void { root.napping ? root.wake() : root.tuckIn() }
@@ -326,6 +345,7 @@ Item {
       sleep: "asleep until you're back",
       tired: "running on fumes",
       popcorn: "watching with you",
+      pounce: "heard something",
       type: agents === 1 ? "helping your agent" : "helping " + agents + " agents",
       walk: "wandering", idle: music ? "vibing" : "hanging out"
     }[mode] || "happy"
@@ -424,7 +444,7 @@ Item {
     onEntered: { root.hovered = true; if (root.bar) root.bar.showTooltip(touch, root.tooltip()) }
     onExited: { root.hovered = false; if (root.bar) root.bar.hideTooltip(touch) }
     onPositionChanged: function(mouse) {
-      if (root.resting || root.mode === "sleep") return
+      if (root.resting || root.mode === "sleep" || root.mode === "pounce") return
       root.target = -1
       var middle = sprite.x + sprite.width / 2
       if (Math.abs(mouse.x - middle) > root.px * 2) root.facing = mouse.x < middle ? -1 : 1
