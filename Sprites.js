@@ -1,7 +1,7 @@
 .pragma library
 
 // A little fox, 15×10 pixels, facing right, with three spare columns on the
-// right for props (laptop, popcorn, berries). One character per pixel; '.' is
+// right for props (laptop, popcorn, berries, snow). One character per pixel; '.' is
 // empty. Frames are composed from the base sit pose plus small edits, so the
 // fox stays the same fox in every frame.
 
@@ -24,7 +24,8 @@ var PALETTE = {
   R: "#c2185b", // berry
   g: "#6fae5a", // berry leaf
   b: "#7e8ba3", // blanket
-  B: "#c9cfdb"  // blanket dots
+  B: "#c9cfdb", // blanket dots
+  s: "#eef3f8"  // snow
 }
 
 function pad(rows) {
@@ -88,6 +89,49 @@ var SLEEP_B = row(SLEEP_A, 4, "....oooooooooo.")
 var TIRED = edit(SLEEP_A, [[5, 11, "k"]])
 var NAP = row(row(row(SLEEP_A, 6, ".bbbbbbbbbbbbb."), 7, ".bBbbBbbBbbBbb."), 8, ".bbbbbbbbbbbbb.")
 
+// The mousing pounce: crouch low and stare, wiggle, leap, and dive nose-first
+// into the snow, then pop back up with some on its head.
+var CROUCH_A = pad([
+  "...............",
+  "...............",
+  "...........o.o.",
+  "..........ooooo",
+  "cc........oooko",
+  ".ooo.ooooooccccck",
+  "..oooooooooocc..",
+  "...ooooooooooo..",
+  "...qq.....q.q...",
+  "..............."
+])
+var CROUCH_B = edit(CROUCH_A, [[4, 0, "."], [3, 0, "c"], [4, 1, "c"], [5, 1, "."], [4, 2, "o"], [5, 4, "o"]])
+var LEAP = pad([
+  "...............",
+  "............o.o..",
+  "c..........ooooo.",
+  "co.........oooko.",
+  ".oooooooooooocccck",
+  "..ooooooooooocc...",
+  ".qq.........qq....",
+  "...............",
+  "...............",
+  "..............."
+])
+var DIVE = pad([
+  "c..............",
+  "co.............",
+  ".oo............",
+  "..oooooo.......",
+  "...oooooooo....",
+  "...qo.ooooooo..",
+  "...q....ooooo..",
+  "..........oooo.",
+  "........sssssss",
+  ".......sssssssss"
+])
+var SNOW_CAP = [[1, 11, "s"], [1, 12, "s"]]
+var SNOWY = edit(HAPPY, SNOW_CAP)
+var SNOWY_WAG = edit(HAPPY_WAG, SNOW_CAP)
+
 // Props drawn over a frame.
 var HEADPHONES = [[0, 10, "h"], [0, 11, "h"], [0, 12, "h"], [1, 9, "h"], [2, 9, "h"]]
 var POPCORN_A = [[5, 16, "y"], [6, 15, "y"], [6, 16, "y"], [6, 17, "y"],
@@ -99,7 +143,8 @@ var BERRY = [[2, 16, "g"], [3, 15, "R"], [3, 16, "R"], [4, 15, "R"], [4, 16, "R"
 var FRAMES = {
   sit: SIT, blink: BLINK, wag: WAG, happy: HAPPY, happyWag: HAPPY_WAG, yawn: YAWN, chew: CHEW,
   walkA: WALK_A, walkB: WALK_B, typeA: TYPE_A, typeB: TYPE_B,
-  sleepA: SLEEP_A, sleepB: SLEEP_B, tired: TIRED, nap: NAP
+  sleepA: SLEEP_A, sleepB: SLEEP_B, tired: TIRED, nap: NAP,
+  crouchA: CROUCH_A, crouchB: CROUCH_B, leap: LEAP, dive: DIVE, snowy: SNOWY, snowyWag: SNOWY_WAG
 }
 
 var PROPS = { headphones: HEADPHONES, popcornA: POPCORN_A, popcornB: POPCORN_B, berry: BERRY }
