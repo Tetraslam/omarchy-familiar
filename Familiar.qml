@@ -250,7 +250,7 @@ Item {
     id: clock
     running: root.visible && !root.resting
     repeat: true
-    interval: root.away ? 1000 : (root.onBattery ? 400 : 250)
+    interval: root.away ? 2000 : (root.onBattery ? 1500 : 250)
     onTriggered: root.step()
   }
 
@@ -258,6 +258,21 @@ Item {
   onMusicChanged: sprite.requestPaint()
 
   // ------------------------------------------------------------------ polls
+
+  function base64Encode(str) {
+    var chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"
+    var out = ""
+    for (var i = 0; i < str.length; i += 3) {
+      var a = str.charCodeAt(i) & 0xff
+      var b = i + 1 < str.length ? (str.charCodeAt(i + 1) & 0xff) : 0
+      var c = i + 2 < str.length ? (str.charCodeAt(i + 2) & 0xff) : 0
+      var n = (a << 16) | (b << 8) | c
+      out += chars[(n >> 18) & 63] + chars[(n >> 12) & 63]
+      out += (i + 1 < str.length) ? chars[(n >> 6) & 63] : "="
+      out += (i + 2 < str.length) ? chars[n & 63] : "="
+    }
+    return out
+  }
 
   // OpenCode's shared service: how many sessions are working right now.
   FileView {
@@ -284,14 +299,14 @@ Item {
       root.agents = running
     }
     request.open("GET", service.url + "/api/session/active")
-    request.setRequestHeader("Authorization", "Basic " + Qt.btoa("opencode:" + (service.password || "")))
+    request.setRequestHeader("Authorization", "Basic " + root.base64Encode("opencode:" + (service.password || "")))
     request.send()
   }
 
   Timer {
     running: root.visible && !root.resting
     repeat: true
-    interval: 15000
+    interval: root.onBattery ? 60000 : 15000
     triggeredOnStart: true
     onTriggered: root.pollAgents()
   }
@@ -302,8 +317,9 @@ Item {
   Process {
     id: commitWatch
     command: ["bash", "-c",
-      "find \"$1\" -maxdepth 6 -path '*/.git/*logs/HEAD' -newermt \"@$2\" 2>/dev/null | " +
-      "while read -r f; do tail -n1 \"$f\" | grep -q $'\\tcommit' && echo \"$f\"; done",
+      "shopt -s nullglob; for f in \"$1\"/*/.git/logs/HEAD \"$1\"/*/*/.git/logs/HEAD; do " +
+      "  [ \"$(stat -c %Y \"$f\" 2>/dev/null || echo 0)\" -ge \"$2\" ] && tail -n1 \"$f\" | grep -q $'\\tcommit' && echo \"$f\"; " +
+      "done",
       "familiar", root.projectsDir, String(Math.floor(root.lastLook))]
     stdout: StdioCollector {
       onStreamFinished: if (text.trim() !== "" && !root.away) { root.react("hop", 5); root.spawn("✦", "#f2c94c") }
@@ -311,7 +327,7 @@ Item {
   }
 
   Timer {
-    running: root.visible && !root.resting
+    running: root.visible && !root.resting && !root.onBattery
     repeat: true
     interval: 60000
     onTriggered: {
